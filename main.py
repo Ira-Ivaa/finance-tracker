@@ -48,6 +48,8 @@ def make_bar(value, max_value):
 
 def cmd_show(args):
     ops, errors = load_all(args.files)
+    ops = filter_ops(ops, date_from=args.date_from, date_to=args.date_to,
+                     kind=args.kind, category=args.category)
 
     print(f"{'Дата':<12}{'Тип':<5}{'Категория':<18}{'Сумма':>10}  Описание")
 
@@ -105,6 +107,10 @@ def main():
 
     p_show = sub.add_parser("show", help="список операций")
     p_show.add_argument("files", nargs="+", help="файлы с операциями (.csv, .txt)")
+    p_show.add_argument("--from", dest="date_from", type=parse_date, help="с даты ГГГГ-ММ-ДД")
+    p_show.add_argument("--to", dest="date_to", type=parse_date, help="по дату ГГГГ-ММ-ДД")
+    p_show.add_argument("--kind", choices=["income", "expense", "transfer"], help="только операции этого типа")
+    p_show.add_argument("--category", help="только эта категория")
     p_show.set_defaults(func=cmd_show)
 
     p_balance = sub.add_parser("balance", help="доходы, расходы и баланс")
