@@ -1,5 +1,7 @@
 import argparse              
-from readers import load     
+from readers import load  
+from datetime import datetime
+from analytics import totals, by_category, by_month, filter_ops   
 
 KIND_SIGNS = {"income": "+", "expense": "-", "transfer": "↔"}
 
@@ -16,6 +18,19 @@ def load_all(paths):
     all_ops.sort(key=lambda o: o["date"])
     return all_ops, all_errors
 
+def parse_date(s):
+    try:
+        return datetime.strptime(s, "%Y-%m-%d").date()
+    except ValueError:
+        raise argparse.ArgumentTypeError(f"неверная дата '{s}', нужен формат ГГГГ-ММ-ДД")
+
+
+def print_errors(errors):
+    if errors:
+        print(f"\nПредупреждения ({len(errors)}):")
+        for e in errors:
+            print("  " + e)
+
 
 def cmd_show(args):
     ops, errors = load_all(args.files)
@@ -28,10 +43,37 @@ def cmd_show(args):
 
     print(f"\nВсего операций: {len(ops)}")
 
-    if errors:
-        print(f"\nПредупреждения ({len(errors)}):")
-        for e in errors:
-            print("  " + e)
+    print_errors(errors)
+
+def cmd_balance(args):
+    ops, errors = load_all(args.files)
+    ops = filter_ops(ops, date_from=args.date_from, date_to=args.date_to)
+    income, expense, balance = totals(ops)
+    print(f"Доходы:  {income:>12.2f}")
+    print(f"Расходы: {expense:>12.2f}")
+    print(f"Баланс:  {balance:>+12.2f}")
+    print_errors(errors)
+
+def cmd_report(args):
+    ops, errors = load_all(args.files)
+
+    if args.by == "category":
+        print(f"{'Категория':<18}{'Сумма':>12}")
+        for category, amount in by_category(ops):
+            print(f"{category:<18}{amount:>12.2f}")
+        income, expense, balance = totals(ops)
+        print("-" * 30)
+        print(f"{'Итого расходов':<18}{expense:>12.2f}")
+
+    elif args.by == "month":
+        print(f"{'Месяц':<10}{'Доходы':>12}{'Расходы':>12}{'Баланс':>12}")
+        for month, values in by_month(ops).items():
+            income = values[0]
+            expense = values[1]
+            print(f"{month:<10}{income:>12.2f}{expense:>12.2f}{income - expense:>+12.2f}")
+
+    print_errors(errors)
+
 
 
 def main():
@@ -42,6 +84,18 @@ def main():
     p_show = sub.add_parser("show", help="список операций")
     p_show.add_argument("files", nargs="+", help="файлы с операциями (.csv, .txt)")
     p_show.set_defaults(func=cmd_show)
+
+    p_balance = sub.add_parser("balance", help="доходы, расходы и баланс")
+    p_balance.add_argument("files", nargs="+", help="файлы с операциями (.csv, .txt)")
+    p_balance.add_argument("--from", dest="date_from", type=parse_date, help="с даты ГГГГ-ММ-ДД")
+    p_balance.add_argument("--to", dest="date_to", type=parse_date, help="по дату ГГГГ-ММ-ДД")
+    p_balance.set_defaults(func=cmd_balance)
+
+    p_report = sub.add_parser("report", help="отчёт по категориям или по месяцам")
+    p_report.add_argument("files", nargs="+", help="файлы с операциями (.csv, .txt)")
+    p_report.add_argument("--by", choices=["category", "month"], default="category", 
+                          help="группировка: category — по категориям, month — по месяцам")
+    p_report.set_defaults(func=cmd_report)
 
     args = parser.parse_args()
 
