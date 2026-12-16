@@ -10,8 +10,14 @@ def load_all(paths):
     all_ops, all_errors = [], []
 
     for path in paths:
-        ops, errors = load(path)
-
+        try:
+            ops, errors = load(path)
+        except FileNotFoundError:
+            all_errors.append(f"{path}: файл не найден")
+            continue
+        except ValueError as e:
+            all_errors.append(f"{path}: {e}")
+            continue
         all_ops.extend(ops)
         all_errors.extend(errors)
 
