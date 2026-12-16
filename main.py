@@ -37,6 +37,14 @@ def print_errors(errors):
         for e in errors:
             print("  " + e)
 
+BAR_WIDTH = 20
+
+
+def make_bar(value, max_value):
+    if max_value == 0:
+        return ""
+    return "█" * round(value / max_value * BAR_WIDTH)
+
 
 def cmd_show(args):
     ops, errors = load_all(args.files)
@@ -64,11 +72,19 @@ def cmd_report(args):
     ops, errors = load_all(args.files)
 
     if args.by == "category":
-        print(f"{'Категория':<18}{'Сумма':>12}")
-        for category, amount in by_category(ops):
-            print(f"{category:<18}{amount:>12.2f}")
+        categories = by_category(ops)
         income, expense, balance = totals(ops)
-        print("-" * 30)
+        if categories:
+            max_amount = categories[0][1]
+        else:
+            max_amount = 0
+
+        print(f"{'Категория':<18}{'Сумма':>12}{'Доля':>7}")
+        for category, amount in categories:
+            percent = amount / expense * 100
+            bar = make_bar(amount, max_amount)
+            print(f"{category:<18}{amount:>12.2f}{percent:>6.0f}%  {bar}")
+        print("-" * 37)
         print(f"{'Итого расходов':<18}{expense:>12.2f}")
 
     elif args.by == "month":
