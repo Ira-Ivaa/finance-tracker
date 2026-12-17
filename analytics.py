@@ -3,12 +3,14 @@ from decimal import Decimal
 
 
 def totals(ops):
+    """Доходы, расходы, баланс. Переводы (transfer) не учитываются."""
     income = sum((o["amount"] for o in ops if o["kind"] == "income"), Decimal(0))
     expense = sum((o["amount"] for o in ops if o["kind"] == "expense"), Decimal(0))
     return income, expense, income - expense
 
 
 def by_category(ops):
+    """Расходы по категориям, от больших к меньшим: [(категория, сумма), ...]"""
     result = defaultdict(Decimal)
     for o in ops:
         if o["kind"] == "expense":
@@ -17,6 +19,7 @@ def by_category(ops):
 
 
 def by_month(ops):
+    """Доходы и расходы по месяцам: {'2026-10': [доходы, расходы], ...}"""
     result = defaultdict(lambda: [Decimal(0), Decimal(0)])
     for o in ops:
         month = o["date"].strftime("%Y-%m")
@@ -28,6 +31,7 @@ def by_month(ops):
 
 
 def filter_ops(ops, date_from=None, date_to=None, kind=None, category=None):
+    """Оставляет операции, подходящие под все заданные условия (None = условие не задано)."""
     result = []
     for o in ops:
         if date_from and o["date"] < date_from:

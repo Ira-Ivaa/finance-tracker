@@ -1,12 +1,13 @@
-import argparse              
-from readers import load  
+import argparse
+from readers import load
 from datetime import datetime
-from analytics import totals, by_category, by_month, filter_ops   
+from analytics import totals, by_category, by_month, filter_ops
 
 KIND_SIGNS = {"income": "+", "expense": "-", "transfer": "↔"}
 
 
 def load_all(paths):
+    """Читает все файлы, возвращает общий список операций (по дате) и список ошибок."""
     all_ops, all_errors = [], []
 
     for path in paths:
@@ -24,7 +25,9 @@ def load_all(paths):
     all_ops.sort(key=lambda o: o["date"])
     return all_ops, all_errors
 
+
 def parse_date(s):
+    """Превращает строку из --from/--to в дату; при ошибке argparse выводит сообщение."""
     try:
         return datetime.strptime(s, "%Y-%m-%d").date()
     except ValueError:
@@ -32,21 +35,25 @@ def parse_date(s):
 
 
 def print_errors(errors):
+    """Печатает блок предупреждений, если ошибки есть."""
     if errors:
         print(f"\nПредупреждения ({len(errors)}):")
         for e in errors:
             print("  " + e)
 
+
 BAR_WIDTH = 20
 
 
 def make_bar(value, max_value):
+    """Столбик из █: самая большая сумма = BAR_WIDTH символов, остальные пропорционально."""
     if max_value == 0:
         return ""
     return "█" * round(value / max_value * BAR_WIDTH)
 
 
 def cmd_show(args):
+    """Команда show: список операций с фильтрами."""
     ops, errors = load_all(args.files)
     ops = filter_ops(ops, date_from=args.date_from, date_to=args.date_to,
                      kind=args.kind, category=args.category)
@@ -61,7 +68,9 @@ def cmd_show(args):
 
     print_errors(errors)
 
+
 def cmd_balance(args):
+    """Команда balance: доходы, расходы и баланс за период."""
     ops, errors = load_all(args.files)
     ops = filter_ops(ops, date_from=args.date_from, date_to=args.date_to)
     income, expense, balance = totals(ops)
@@ -70,7 +79,9 @@ def cmd_balance(args):
     print(f"Баланс:  {balance:>+12.2f}")
     print_errors(errors)
 
+
 def cmd_report(args):
+    """Команда report: отчёт по категориям или по месяцам."""
     ops, errors = load_all(args.files)
 
     if args.by == "category":
@@ -99,8 +110,8 @@ def cmd_report(args):
     print_errors(errors)
 
 
-
 def main():
+    """Описывает команды, разбирает аргументы и запускает нужную команду."""
     parser = argparse.ArgumentParser(prog="fintrack", description="Финансовый трекер")
 
     sub = parser.add_subparsers(dest="command", required=True)
@@ -121,7 +132,7 @@ def main():
 
     p_report = sub.add_parser("report", help="отчёт по категориям или по месяцам")
     p_report.add_argument("files", nargs="+", help="файлы с операциями (.csv, .txt)")
-    p_report.add_argument("--by", choices=["category", "month"], default="category", 
+    p_report.add_argument("--by", choices=["category", "month"], default="category",
                           help="группировка: category — по категориям, month — по месяцам")
     p_report.set_defaults(func=cmd_report)
 

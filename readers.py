@@ -1,14 +1,15 @@
-import csv                                   
-from datetime import datetime                
-from decimal import Decimal, InvalidOperation 
-from pathlib import Path                    
+import csv
+from datetime import datetime
+from decimal import Decimal, InvalidOperation
+from pathlib import Path
 
-KINDS = {"+": "income", "-": "expense"} 
+KINDS = {"+": "income", "-": "expense"}
 
 VALID_KINDS = ("income", "expense", "transfer")
 
 
 def parse_row(date_s, kind, category, amount_s, desc=""):
+    """Проверяет поля одной строки и возвращает словарь-операцию, иначе бросает ValueError."""
     try:
         d = datetime.strptime(date_s.strip(), "%Y-%m-%d").date()
     except ValueError:
@@ -27,7 +28,7 @@ def parse_row(date_s, kind, category, amount_s, desc=""):
 
     return {
         "date": d,
-        "kind": kind, 
+        "kind": kind,
         "category": category.strip(),
         "amount": amount,
         "description": desc.strip(),
@@ -35,6 +36,7 @@ def parse_row(date_s, kind, category, amount_s, desc=""):
 
 
 def read_csv(path):
+    """Читает CSV-файл. Возвращает (список операций, список ошибок)."""
     ops, errors = [], []
 
     with open(path, encoding="utf-8", newline="") as f:
@@ -48,6 +50,7 @@ def read_csv(path):
 
 
 def read_txt(path):
+    """Читает TXT-файл с полями через "|". Возвращает (список операций, список ошибок)."""
     ops, errors = [], []
     with open(path, encoding="utf-8") as f:
         for n, line in enumerate(f, start=1):
@@ -55,9 +58,9 @@ def read_txt(path):
 
             if not line or line.startswith("#"):
                 continue
-          
+
             parts = line.split("|")
-           
+
             if len(parts) < 4:
                 errors.append(f"{path}, строка {n}: неполная строка")
                 continue
@@ -68,10 +71,11 @@ def read_txt(path):
     return ops, errors
 
 
-
 READERS = {".csv": read_csv, ".txt": read_txt}
 
+
 def load(path):
+    """Читает файл любого поддерживаемого формата. Возвращает (операции, ошибки)."""
     ext = Path(path).suffix.lower()
     if ext not in READERS:
         raise ValueError(f"формат {ext} не поддерживается")
